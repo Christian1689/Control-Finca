@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control de Finca</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232f5d34%22/%3E%3Cg fill=%22%23f6e7c1%22%3E%3Cpath d=%22M33 94C28 74 28 52 40 32L40 12 49 22 54 15 55 27C66 34 76 46 85 61 92 67 93 76 87 82L79 85C71 84 64 80 60 73 55 78 54 86 58 94Z%22/%3E%3C/g%3E%3Cpath d=%22M38 30C28 36 18 46 12 60 18 57 22 57 26 58 16 66 12 76 8 88 20 80 26 74 32 70 28 80 28 88 30 94 40 86 44 70 45 52 46 40 44 33Z%22 fill=%22%23f2c14e%22/%3E%3Ccircle cx=%2262%22 cy=%2245%22 r=%222.7%22 fill=%22%232f5d34%22/%3E%3Cpath d=%22M86 70q3 1 4 4%22 stroke=%22%232f5d34%22 stroke-width=%222%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:#f3f1ea;color:#222}
+header{background:#2f5d34;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:17px}nav{display:flex;background:#244a29;position:sticky;top:0;z-index:5}
+nav button{flex:1;padding:11px 4px;border:0;background:none;color:#cfe3d0;font-size:13px}
+nav button.on{color:#fff;border-bottom:3px solid #f2c14e;font-weight:600}
+main{padding:12px;max-width:900px;margin:auto}
+.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
+h3{margin:0 0 8px;font-size:15px;color:#2f5d34}
+label{display:block;font-size:12px;color:#555;margin:8px 0 2px}
+input,select,textarea,button.b{width:100%;padding:9px;border:1px solid #bbb;border-radius:7px;font-size:15px;background:#fff}
+button.b{background:#2f5d34;color:#fff;border:0;margin-top:10px;font-weight:600}
+button.s{background:#777}button.r{background:#b3261e}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:5px 4px;border-bottom:1px solid #e3e3e3;text-align:left}th{background:#eef3ee}
+.w{overflow-x:auto}.n{text-align:right}.pos{color:#1b7a2f}.neg{color:#b3261e}
+.alert{background:#fff3cd;border-left:4px solid #f2a900;padding:8px;margin-bottom:8px;border-radius:6px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.kpi div{background:#eef3ee;border-radius:8px;padding:8px}.kpi b{display:block;font-size:16px}
+.center{max-width:380px;margin:40px auto}
+@media print{header,nav,.np{display:none}body{background:#fff}}
+</style></head><body><div id="app"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LOGO=z=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${z}" height="${z}"><rect width="100" height="100" rx="20" fill="#2f5d34"/><g fill="#f6e7c1"><path d="M33 94C28 74 28 52 40 32L40 12 49 22 54 15 55 27C66 34 76 46 85 61 92 67 93 76 87 82L79 85C71 84 64 80 60 73 55 78 54 86 58 94Z"/></g><path d="M38 30C28 36 18 46 12 60 18 57 22 57 26 58 16 66 12 76 8 88 20 80 26 74 32 70 28 80 28 88 30 94 40 86 44 70 45 52 46 40 44 33Z" fill="#f2c14e"/><circle cx="62" cy="45" r="2.7" fill="#2f5d34"/><path d="M86 70q3 1 4 4" stroke="#2f5d34" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+let DB={fincas:[]},S=null,mode='',selId='';
+try{const r=localStorage.getItem('fcdb')||localStorage.getItem('fcdb_bak');if(r)DB=JSON.parse(r);else{const o=JSON.parse(localStorage.getItem('fc')||localStorage.getItem('fc_bak')||'null');if(o){o.id=o.id||uid();DB.fincas=[o]}}}catch(e){}
+const save=()=>{const j=JSON.stringify(DB);localStorage.setItem('fcdb',j);localStorage.setItem('fcdb_bak',j)};
+if(DB.fincas.length&&!localStorage.getItem('fcdb'))save();
+let tab='inicio',ok=false,mod='Animales';
+const CAT={Ganado:['Ternero','Ternera','Novillo','Vaquilla','Vaca','Toro','Buey'],Cerdos:['Lechón','Cerdo engorde','Cerda madre','Padrillo'],Peces:['Alevín','Crecimiento','Engorde'],Gallinas:['Pollito','Pollo engorde','Gallina ponedora','Gallo']};
+const T={Animales:{Compra:1,Nacimiento:1,Venta:-1,Mortandad:-1,Pesaje:0},Huevos:{Recolección:1,Venta:-1,Consumo:-1,Roto:-1},Insumos:{Compra:1,Uso:-1},Sanidad:{Aplicación:0},Gastos:{Pago:0}};
+const INS={Afrecho:'kg','Ración cerdo':'kg','Maíz molido':'kg','Maíz granulado':'kg','Peces engorde':'kg','Peces crecimiento':'kg','Purina dog':'kg','Sal mineral':'kg',Combustible:'L','Aceite 2T':'L'};
+const GAS=['Energía ANDE','Internet','Encargado','Tractor','Dron'];
+const SAN=['Aftosa','Antiparasitario','Gordura','Desmamantador'];
+const today=()=>new Date().toISOString().slice(0,10);
+const now=()=>new Date().toTimeString().slice(0,5);
+const money=v=>(+v||0).toLocaleString('es',{minimumFractionDigits:0,maximumFractionDigits:2});
+const sel=(id,arr,v)=>`<select id="${id}">${arr.map(a=>`<option ${a==v?'selected':''}>${esc(a)}</option>`).join('')}</select>`;
+function view(){
+ const A=$('#app');
+ if(!DB.fincas.length||mode=='new'){A.innerHTML=`<div class="center card"><div style="text-align:center">${LOGO(96)}</div><h3>${DB.fincas.length?'Agregar otra finca':'Bienvenido: configura tu finca'}</h3><label>Nombre de la finca</label><input id="nm"><div class="g2"><div><label>Localidad</label><input id="lo"></div><div><label>Departamento</label><input id="dp"></div></div><div class="g2"><div><label>N.º de finca</label><input id="nf"></div><div><label>Código del establecimiento</label><input id="ce"></div></div><label>Código de acceso (mín. 4 caracteres)</label><input id="cd" type="password"><button class="b" onclick="setup()">Crear finca</button>${DB.fincas.length?'<button class="b s" onclick="mode=\'\';view()">Cancelar</button>':''}</div>`;return}
+ if(!ok){if(!selId&&DB.fincas.length==1)selId=DB.fincas[0].id;const cur=DB.fincas.find(f=>f.id==selId);
+  A.innerHTML=`<div class="center card"><div style="text-align:center">${LOGO(96)}</div><h3>Mis fincas</h3>${DB.fincas.map(f=>`<div class="card" style="margin:6px 0;border:2px solid ${f.id==selId?'#2f5d34':'#e5e5e5'}" onclick="selId='${f.id}';view()"><b>${esc(f.nombre)}</b><br><small>${esc([f.localidad,f.departamento].filter(Boolean).join(', '))}${f.nfinca?' · Finca N.º '+esc(f.nfinca):''}${f.cestab?' · Estab. '+esc(f.cestab):''}</small></div>`).join('')}${cur?datos(cur):''}<label>${cur?'Código de acceso de '+esc(cur.nombre):'Toca una finca o escribe su código de acceso'}</label><input id="cd" type="password"><button class="b" onclick="login()">Ingresar</button><button class="b s" onclick="mode='new';view()">+ Agregar otra finca</button></div>`;return}
+ const tabs={inicio:'Inicio',reg:'Registrar',inf:'Informe',ficha:'Ficha',aj:'Ajustes'};
+ A.innerHTML=`<header><div style="display:flex;gap:10px;align-items:center">${LOGO(40)}<div><b>${esc(S.nombre)}</b><br><small>${esc(meta())}</small></div></div><small>${today()}</small></header><nav>${Object.entries(tabs).map(([k,v])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';view()">${v}</button>`).join('')}</nav><main id="m"></main>`;
+ ({inicio,reg,inf,aj,ficha,edit})[tab]();
+}
+const meta=()=>[S.localidad&&'Localidad: '+S.localidad,S.departamento&&'Dpto.: '+S.departamento,S.nfinca&&'N.º de finca: '+S.nfinca,S.cestab&&'Cód. establecimiento: '+S.cestab].filter(Boolean).join(' · ');
+const datos=(f=S)=>`<table style="margin:6px 0">${[['Finca',f.nombre],['Localidad',f.localidad],['Departamento',f.departamento],['N.º de finca',f.nfinca],['Cód. del establecimiento',f.cestab]].map(([k,v])=>`<tr><td>${k}</td><td><b>${esc(v||'—')}</b></td></tr>`).join('')}</table>`;
+const datosCard=()=>`<div class="card"><h3>Datos de la finca</h3>${datos()}${S.localidad&&S.departamento&&S.nfinca&&S.cestab?'':'<div class="alert">Faltan datos de la finca. Complétalos en Ajustes.</div>'}<button class="b s np" onclick="tab='aj';view()">Editar datos</button></div>`;
+const readRows=()=>[...document.querySelectorAll('.rw')].map(w=>({c:w.querySelector('.cc').value.trim(),k:+w.querySelector('.kk').value||0,g:w.querySelector('.cg').value,s:w.querySelector('.cs').value})).filter(x=>x.c||x.k);
+const chkRows=d=>d.some(x=>!x.c)?'Falta el N.º de caravana en alguna fila con kg':new Set(d.map(x=>x.c)).size<d.length?'Hay caravanas repetidas':'';
+const animalRecs=c=>S.recs.filter(r=>(r.det||[]).some(x=>x.c==c)||(r.m=='Sanidad'&&(r.car||'').split(/[,;\s]+/).includes(c)));
+const net=c=>S.recs.filter(r=>r.m=='Animales'&&(r.det||[]).some(x=>x.c==c)).reduce((a,r)=>a+r.dir,0);
+let fcar='',eid=0;
+function openF(c){fcar=c;tab='ficha';view()}
+function ficha(){
+ const all=[...new Set(S.recs.flatMap(r=>(r.det||[]).map(x=>x.c)))].sort();
+ let h=`<div class="card np"><h3>Ficha por animal</h3><input id="fq" list="cl" value="${esc(fcar)}" placeholder="N.º de caravana"><datalist id="cl">${all.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><button class="b" onclick="fcar=$('#fq').value.trim();ficha()">Ver ficha</button></div>`;
+ if(fcar){
+  const rs=animalRecs(fcar).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)),an=rs.filter(r=>r.m=='Animales');
+  if(!rs.length)h+='<div class="card">No hay registros para esa caravana.</div>';
+  else{
+   const kg=r=>(r.det||[]).find(x=>x.c==fcar)?.k||0,L=an[an.length-1]||{item:'',sexo:''},ws=an.filter(r=>kg(r)>0);
+   let prev=null;
+   const rows=rs.map(r=>{let k='',dk='',gd='';
+    if(r.m=='Animales'){k=kg(r)||'';if(k){if(prev){const dd=(new Date(r.fecha)-new Date(prev.f))/864e5;dk=(k-prev.k).toFixed(1);gd=dd>0?((k-prev.k)/dd).toFixed(2):''}prev={f:r.fecha,k}}}
+    return `<tr><td>${r.fecha}</td><td>${r.hora}</td><td>${r.m=='Sanidad'?esc(r.item)+(r.prox?'<br><small>próx. '+r.prox+'</small>':''):r.tipo}</td><td class="n">${k}</td><td class="n">${dk}</td><td class="n">${gd}</td><td class="n">${r.valor?money(r.valor):''}</td></tr>`}).join('');
+   let sm='';
+   if(ws.length){const a=ws[0],b=ws[ws.length-1],days=(new Date(b.fecha)-new Date(a.fecha))/864e5;sm=`<div class="kpi"><div>Peso inicial<b>${kg(a)} kg</b></div><div>Peso actual<b>${kg(b)} kg</b></div><div>Ganancia/día<b>${days>0?((kg(b)-kg(a))/days).toFixed(2)+' kg':'—'}</b></div></div>`}
+   const est=!an.length?'⚪ Solo registros de sanidad':net(fcar)>0?'🟢 En la finca':'🔴 Fuera de la finca';
+   h+=`<div class="card"><h3>Caravana ${esc(fcar)}</h3><p>${est} · ${esc(L.item)} · ${esc(L.sexo)}</p>${sm}</div><div class="card"><h3>Historial</h3><div class="w"><table><tr><th>Fecha</th><th>Hora</th><th>Evento</th><th class="n">Kg</th><th class="n">Δ kg</th><th class="n">kg/día</th><th class="n">Valor</th></tr>${rows}</table></div></div>`}
+ }
+ $('#m').innerHTML=h;
+}
+function edit(){
+ const r=S.recs.find(x=>x.id==eid);if(!r){tab='inf';return view()}
+ $('#m').innerHTML=`<div class="card"><h3>Editar: ${esc(r.m)} · ${esc(r.item)}</h3><div class="g2"><div><label>Fecha</label><input id="ef" type="date" value="${r.fecha}"></div><div><label>Hora</label><input id="eh" type="time" value="${r.hora}"></div></div><label>Tipo</label>${sel('et',Object.keys(T[r.m]),r.tipo)}${r.det&&r.det.length?'<label>Caravana, kg, categoría y sexo de cada animal</label><div id="rows"></div><button type="button" class="b s" onclick="addRow()">+ Agregar caravana</button>':r.m=='Gastos'?`<div class="g2"><div><label>Período</label><input id="ep2" type="month" value="${r.per||''}"></div><div><label>N.º comprobante</label><input id="ef2" value="${esc(r.fact)}"></div></div>`:`<div class="g2"><div><label>Cantidad</label><input id="ec" type="number" step="any" value="${r.cant}"></div><div><label>Kg por animal</label><input id="ep" type="number" step="any" value="${r.peso||''}"></div></div>`}<label>Valor total</label><input id="ev" type="number" step="any" value="${r.valor||''}">${r.m=='Sanidad'?`<label>Próxima fecha</label><input id="ex" type="date" value="${r.prox||''}"><label>Caravanas</label><input id="ecv" value="${esc(r.car)}">`:''}<label>Observación</label><input id="en" value="${esc(r.nota)}"><button class="b" onclick="saveEdit()">Guardar cambios</button><button class="b s" onclick="tab='inf';view()">Cancelar</button><p><small>Para cambiar especie, categoría o producto, elimina el registro y créalo de nuevo.</small></p></div>`;
+ curEsp=esp(r);(r.det||[]).forEach(x=>addRow({c:x.c,k:x.k,s:r.sexo,g:cat(r)}));
+}
+function saveEdit(){
+ const r=S.recs.find(x=>x.id==eid),g=i=>$('#'+i)?$('#'+i).value:'',tipo=g('et');
+ if(r.det&&r.det.length){const d=readRows();if(!d.length)return alert('Debe quedar al menos una caravana');const m=chkRows(d);if(m)return alert(m);if(r.m=='Animales'){if(new Set(d.map(x=>x.g+'|'+x.s)).size>1)return alert('En edición todas las filas deben tener la misma categoría y sexo. Para mezclar, crea registros separados.');r.item=esp(r)+' · '+d[0].g;r.sexo=d[0].s}r.det=d.map(x=>({c:x.c,k:x.k}));r.car=d.map(x=>x.c).join(', ');r.cant=d.length}
+ else if(r.m=='Gastos'){r.per=g('ep2');r.fact=g('ef2').trim()}
+ else{const c=+g('ec');if(!(c>0))return alert('Ingresa una cantidad mayor a 0');r.cant=c;r.peso=+g('ep')||0}
+ Object.assign(r,{fecha:g('ef'),hora:g('eh'),tipo,dir:T[r.m][tipo],valor:+g('ev')||0,nota:g('en')});
+ if(r.m=='Sanidad'){r.prox=g('ex');r.car=g('ecv').trim()}
+ save();tab='inf';view();
+}
+const kt=r=>r.det&&r.det.length?r.det.reduce((a,x)=>a+x.k,0):(r.peso||0)*r.cant;
+let curEsp='';
+function addRow(d={}){
+ const e=$('#es')?$('#es').value:curEsp,w=document.createElement('div'),cs=CAT[e]||[],gv=d.g||($('#ca')?$('#ca').value:''),sv=d.s||($('#sx')?$('#sx').value:'Macho');
+ w.className='rw';w.style.cssText='border-top:1px solid #ddd;margin-top:8px;padding-top:6px';
+ w.innerHTML=`<div class="g2"><input class="cc" placeholder="N.º caravana" onchange="fillRow(this)"><input class="kk" type="number" step="any" min="0" placeholder="Kg"></div><div class="g2" style="margin-top:4px"><select class="cg">${cs.map(c=>`<option ${c==gv?'selected':''}>${c}</option>`).join('')}</select><select class="cs">${['Macho','Hembra','No aplica'].map(c=>`<option ${c==sv?'selected':''}>${c}</option>`).join('')}</select></div><a href="#" onclick="this.closest('.rw').remove();return false"><small>✕ quitar</small></a>`;
+ $('#rows').appendChild(w);
+ if(d.c!=null)w.querySelector('.cc').value=d.c;if(d.k)w.querySelector('.kk').value=d.k;
+}
+function fillRow(i){const c=i.value.trim(),w=i.closest('.rw');if(!c)return;
+ const r=S.recs.filter(x=>x.m=='Animales'&&(x.det||[]).some(d=>d.c==c)).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)).pop();
+ if(!r)return;const sx=w.querySelector('.cs'),cg=w.querySelector('.cg'),k=cat(r);
+ if([...sx.options].some(o=>o.value==r.sexo))sx.value=r.sexo;if([...cg.options].some(o=>o.value==k))cg.value=k}
+function setup(){const n=$('#nm').value.trim(),c=$('#cd').value;if(!n||c.length<4||!['lo','dp','nf','ce'].every(i=>$('#'+i).value.trim()))return alert('Completa el nombre, localidad, departamento, N.º de finca, código del establecimiento y un código de acceso de 4 o más caracteres');
+ if(DB.fincas.some(f=>f.codigo===c))return alert('Ese código de acceso ya lo usa otra finca. Elige uno distinto.');
+ S={id:uid(),nombre:n,localidad:$('#lo').value.trim(),departamento:$('#dp').value.trim(),nfinca:$('#nf').value.trim(),cestab:$('#ce').value.trim(),codigo:c,recs:[],lastBak:null};DB.fincas.push(S);save();ok=true;mode='';selId=S.id;tab='inicio';view()}
+function login(){const c=$('#cd').value,f=selId?DB.fincas.find(x=>x.id==selId):DB.fincas.find(x=>x.codigo===c);
+ if(f&&f.codigo===c){S=f;ok=true;selId=f.id;tab='inicio';view()}else alert('Código incorrecto')}
+function key(r){return r.m+'|'+r.item+'|'+(r.sexo||'')}
+function stock(){const o={};S.recs.forEach(r=>{if(!r.dir)return;const k=key(r);o[k]=(o[k]||0)+r.dir*r.cant});return o}
+function fin(rs){let i=0,g=0;rs.forEach(r=>{const v=+r.valor||0;if(r.tipo=='Venta')i+=v;else if(r.tipo=='Compra'||r.m=='Sanidad'||r.m=='Gastos')g+=v});return{i,g}}
+function inicio(){
+ const st=stock(),f=fin(S.recs),d30=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
+ const last={};S.recs.filter(r=>r.prox).forEach(r=>{const k=r.item+'|'+r.lote;if(!last[k]||r.prox>last[k].prox)last[k]=r});
+ const al=Object.values(last).filter(r=>r.prox<=d30).sort((a,b)=>a.prox<b.prox?-1:1);
+ const gm=today().slice(0,7),gx={};S.recs.filter(r=>r.m=='Gastos').forEach(r=>{const a=gx[r.item]||(gx[r.item]={mes:0,tot:0});a.tot+=r.valor;if((r.per||r.fecha).slice(0,7)==gm)a.mes+=r.valor});
+ const gcard=Object.keys(gx).length?`<div class="card"><h3>Gastos administrativos</h3><div class="w"><table><tr><th>Concepto</th><th class="n">Este mes</th><th class="n">Total</th></tr>${Object.entries(gx).map(([k,a])=>`<tr><td>${esc(k)}</td><td class="n">${money(a.mes)}</td><td class="n">${money(a.tot)}</td></tr>`).join('')}</table></div></div>`:'';
+ const rows=m=>Object.entries(st).filter(([k])=>k.startsWith(m+'|')).map(([k,v])=>{const [,it,sx]=k.split('|');return `<tr><td>${esc(it)}</td><td>${esc(sx)}</td><td class="n ${v<0?'neg':''}"><b>${v}</b></td></tr>`}).join('')||'<tr><td colspan=3>Sin datos</td></tr>';
+ $('#m').innerHTML=`${datosCard()}${al.map(r=>`<div class="alert">⚠️ <b>${esc(r.item)}</b> (${esc(r.lote)}): ${r.prox<today()?'VENCIDA':'próxima'} ${r.prox}</div>`).join('')}
+ <div class="card"><h3>Resumen contable</h3><div class="kpi"><div>Ingresos<b class="pos">${money(f.i)}</b></div><div>Gastos<b class="neg">${money(f.g)}</b></div><div>Balance<b>${money(f.i-f.g)}</b></div></div></div>
+ ${gcard}${[['Animales','Existencia de animales'],['Huevos','Huevos disponibles'],['Insumos','Inventario de raciones e insumos']].map(([m,t])=>`<div class="card"><h3>${t}</h3><div class="w"><table><tr><th>Detalle</th><th>Sexo</th><th class="n">Saldo</th></tr>${rows(m)}</table></div></div>`).join('')}`;
+}
+function reg(){
+ $('#m').innerHTML=`<div class="card"><h3>Nuevo registro</h3><label>Módulo</label>${sel('mod',Object.keys(T),mod)}<div id="f"></div><button class="b" onclick="addRec()">Guardar registro</button></div>`;
+ $('#mod').onchange=e=>{mod=e.target.value;form()};form();
+}
+function form(){
+ const d=`<div class="g2"><div><label>Fecha</label><input id="fe" type="date" value="${today()}"></div><div><label>Hora</label><input id="ho" type="time" value="${now()}"></div></div>`;
+ const tp=`<label>Tipo de movimiento</label>${sel('tp',Object.keys(T[mod]))}`;
+ const ct=`<div class="g2"><div><label>Cantidad</label><input id="ct" type="number" step="any" min="0"></div><div><label>Valor total</label><input id="vl" type="number" step="any" min="0"></div></div>`;
+ const nt=`<label>Observación</label><input id="nt">`;
+ let h=d+tp;
+ if(mod=='Animales')h+=`<label>Especie</label>${sel('es',Object.keys(CAT))}<label>Categoría (por defecto / lote sin caravanas)</label><select id="ca"></select><label>Sexo (por defecto / lote sin caravanas)</label>${sel('sx',['Macho','Hembra','No aplica'])}<label>Caravana, kg, categoría y sexo de cada animal</label><div id="rows"></div><button type="button" class="b s" onclick="addRow()">+ Agregar caravana</button><label>Kg por animal (solo si no usas caravanas)</label><input id="pk" type="number" step="any" min="0">${ct}`;
+ if(mod=='Huevos')h+=ct;
+ if(mod=='Insumos')h+=`<label>Producto</label>${sel('pr',Object.keys(INS))}<div class="g2"><div><label>Cantidad</label><input id="ct" type="number" step="any" min="0"></div><div><label>Unidad</label>${sel('un',['kg','bolsas','L'])}</div></div><label>Valor total</label><input id="vl" type="number" step="any" min="0">`;
+ if(mod=='Sanidad')h+=`<label>Producto</label>${sel('pr',SAN)}<label>Aplicado a</label>${sel('es',['Ganado','Cerdos','Peces','Gallinas'])}<label>Próxima fecha (opcional)</label><input id="px" type="date"><label>N.º de caravana(s) (opcional)</label><input id="cv">${ct.replace('Cantidad','Cantidad (animales/dosis)')}`;
+ if(mod=='Gastos')h+=`<label>Concepto</label>${sel('pr',GAS)}<div class="g2"><div><label>Período (mes)</label><input id="pe" type="month" value="${today().slice(0,7)}"></div><div><label>N.º de factura / recibo</label><input 
